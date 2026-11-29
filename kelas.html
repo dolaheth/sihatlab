@@ -867,7 +867,7 @@ fbq('init','2672334146548437');fbq('track','PageView');fbq('track','ViewContent'
       bundle:['8 kelas live, Bab 0 sampai 7','Rakaman setiap kelas, 30 hari','Join lambat? Bab yang terlepas free dalam cohort seterusnya','Bonus: E-book Pelan Mula Lari (free)','E-book Nota Running 2026 (PDF, lebih 80 muka surat)','Form-check report dari video lari korang','Tracker progress dan sijil penyertaan'],
       nameOne:function(n){return n===0?'Kelas pertama · Bab 0 (promo)':'Walk-in · Bab '+n;}, nameBundle:'Bundle 8 kelas', nameClub:function(c){return 'Bundle 8 kelas (kod '+c+')';},
       hint:'Ada kod diskaun? Bundle jadi RM149.', empty:'Masukkan kod diskaun dulu.', bad:'Kod tu tak sah. Semak ejaan, atau tanya dalam group WhatsApp.',
-      ok:function(c){return 'Kod '+c+' diterima. Bundle RM149, bukan RM199.';}
+      ok:function(c){return 'Kod '+c+' diterima. Bundle RM149, bukan RM199.';}, okWalk:function(c,w){return 'Kod '+c+' diterima. Walk-in Bab '+w.bab+' jadi RM'+w.price+', sampai tengah malam ni.';}
     },
     en:{
       babs:[['Starting from zero','22 Nov'],['Shoes and gear','29 Nov'],['Heart rate zones','6 Dec'],['The MAF test','13 Dec'],['Pace and VDOT','20 Dec'],['Planning your week','3 Jan'],['Eating for running','10 Jan'],['Injuries and race day','17 Jan']],
@@ -876,10 +876,10 @@ fbq('init','2672334146548437');fbq('track','PageView');fbq('track','ViewContent'
       bundle:['8 live classes, Chapters 0 to 7','Replays of every class for 30 days','Joined late? Missed chapters are free in the next cohort','Bonus: Start Running Plan e-book (free)','Nota Running 2026 ebook (PDF, 55 pages)','Form-check report from your running video','Progress tracker and participation certificate'],
       nameOne:function(n){return n===0?'First class · Chapter 0 (promo)':'Walk-in · Chapter '+n;}, nameBundle:'8-class bundle', nameClub:function(c){return '8-class bundle (code '+c+')';},
       hint:'Got a discount code? The bundle drops to RM149.', empty:'Enter your discount code first.', bad:'That code isn’t valid. Check the spelling, or ask in the WhatsApp group.',
-      ok:function(c){return 'Code '+c+' accepted. The bundle is RM149 instead of RM199.';}
+      ok:function(c){return 'Code '+c+' accepted. The bundle is RM149 instead of RM199.';}, okWalk:function(c,w){return 'Code '+c+' accepted. Chapter '+w.bab+' walk-in is RM'+w.price+' until midnight tonight.';}
     }
   };
-  var L='ms', k='one', club='', msgState='hint', bab=0, sel=document.getElementById('bab');
+  var L='ms', k='one', club='', wcode='', msgState='hint', bab=0, sel=document.getElementById('bab');
   var opts=document.querySelectorAll('.opt'), ul=document.getElementById('bonus');
   var msg=document.getElementById('codemsg'), inp=document.getElementById('clubcode');
   var tr=document.querySelectorAll('[data-en]');
@@ -907,12 +907,13 @@ fbq('init','2672334146548437');fbq('track','PageView');fbq('track','ViewContent'
     var t=T[L], b=k==='bundle';
     opts.forEach(function(o){var d=o.dataset.k,on=d==='promo'?(k==='one'&&bab===0):d==='one'?(k==='one'&&bab!==0):d===k;o.classList.toggle('on',on);o.setAttribute('aria-pressed',on);});
     document.getElementById('sumname').textContent=b?(club?t.nameClub(club):t.nameBundle):t.nameOne(bab);
-    document.getElementById('total').textContent=b?'RM'+bundlePrice():(bab===0&&SLOT.left!==0?'RM19':'RM39');
+    var wc=!b&&wcode&&wcLive(wcode)&&PAY.walkCodes[wcode].bab===bab?PAY.walkCodes[wcode]:null;
+    document.getElementById('total').textContent=b?'RM'+bundlePrice():wc?'RM'+wc.price:(bab===0&&SLOT.left!==0?'RM19':'RM39');
     paintBundle();
     paintSlots();
     ul.innerHTML='';
     (b?t.bundle:t.one(bab,t.babs[bab])).forEach(function(s){var li=document.createElement('li');li.textContent=s;ul.appendChild(li);});
-    msg.textContent=msgState==='ok'?t.ok(club):msgState==='err'?t.empty:msgState==='bad'?t.bad:t.hint;
+    msg.textContent=msgState==='ok'?(wcode?t.okWalk(wcode,PAY.walkCodes[wcode]):t.ok(club)):msgState==='err'?t.empty:msgState==='bad'?t.bad:t.hint;
     msg.className=msgState==='hint'?'':msgState==='ok'?'ok':'err';
   }
   function setLang(l){
@@ -936,8 +937,10 @@ fbq('init','2672334146548437');fbq('track','PageView');fbq('track','ViewContent'
   document.getElementById('apply').addEventListener('click',function(){
     var v=inp.value.trim().toUpperCase();
     if(!v){msgState='err';render();return;}
-    if(PAY.codes.indexOf(v)<0){club='';msgState='bad';render();return;}
-    club=v;k='bundle';msgState='ok';render();
+    var wc=PAY.walkCodes[v];
+    if(wc&&wcLive(v)){wcode=v;club='';k='one';bab=wc.bab;sel.value=String(bab);msgState='ok';render();return;}
+    if(PAY.codes.indexOf(v)<0){club='';wcode='';msgState='bad';render();return;}
+    club=v;wcode='';k='bundle';msgState='ok';render();
   });
   inp.addEventListener('input',function(){if(msgState==='err'||msgState==='bad'){msgState='hint';render();}});
   // Waitlist. Fill WAITLIST.action and the entry ids from the Google Form to switch it on.
@@ -962,7 +965,11 @@ fbq('init','2672334146548437');fbq('track','PageView');fbq('track','ViewContent'
   var PAY={bab0:'https://pay.chip-in.asia/sihatlabbab0', bundle149:'https://pay.chip-in.asia/sihatlabbundle', bundle199:'https://pay.chip-in.asia/sihatlabbundle199', codes:['RUN42'],
     // Walk-in RM39 per chapter (sihatlabbab1..7). Sold only up to and including the class date.
     walk:['','https://pay.chip-in.asia/sihatlabbab1','https://pay.chip-in.asia/sihatlabbab2','https://pay.chip-in.asia/sihatlabbab3','https://pay.chip-in.asia/sihatlabbab4','https://pay.chip-in.asia/sihatlabbab5','https://pay.chip-in.asia/sihatlabbab6','https://pay.chip-in.asia/sihatlabbab7'],
-    dates:['2026-11-22','2026-11-29','2026-12-06','2026-12-13','2026-12-20','2027-01-03','2027-01-10','2027-01-17']};
+    dates:['2026-11-22','2026-11-29','2026-12-06','2026-12-13','2026-12-20','2027-01-03','2027-01-10','2027-01-17'],
+    // One-day walk-in codes: code -> chapter, price, last day (inclusive, local date) and its own CHIP link.
+    walkCodes:{GEAR25:{bab:1,price:25,until:'2026-11-29',link:'https://pay.chip-in.asia/sihatlabbab1gear25'}}};
+  function todayStr(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+  function wcLive(c){var w=PAY.walkCodes[c];return !!(w&&w.link&&todayStr()<=w.until);}
   function bundlePrice(){return club?149:199;}
   function paintBundle(){
     var a=document.querySelector('#opt-bundle .amt'), tg=document.querySelector('#opt-bundle .tag');
@@ -973,6 +980,7 @@ fbq('init','2672334146548437');fbq('track','PageView');fbq('track','ViewContent'
     if(w==='bab0'&&!(SLOT.left!==null&&SLOT.left<=0))return PAY.bab0;
     if(w==='bundle')return club?PAY.bundle149:PAY.bundle199;
     var m=/^bab([1-7])$/.exec(w);
+    if(m&&wcode&&wcLive(wcode)&&PAY.walkCodes[wcode].bab===+m[1])return PAY.walkCodes[wcode].link;
     if(m){var d=new Date(),today=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(today<=PAY.dates[+m[1]])return PAY.walk[+m[1]];}
     return '';
   }
@@ -981,7 +989,7 @@ fbq('init','2672334146548437');fbq('track','PageView');fbq('track','ViewContent'
     if(link){
       var u=new URL(link), q=new URLSearchParams(location.search);
       q.forEach(function(v,key){if(/^utm_|^fbclid$/.test(key))u.searchParams.set(key,v);});
-      if(window.fbq)fbq('track','InitiateCheckout',{content_ids:[w],content_type:'product',value:w==='bab0'?19:w==='bundle'?bundlePrice():39,currency:'MYR'});
+      if(window.fbq)fbq('track','InitiateCheckout',{content_ids:[w],content_type:'product',value:w==='bab0'?19:w==='bundle'?bundlePrice():(wcode&&wcLive(wcode)&&w==='bab'+PAY.walkCodes[wcode].bab?PAY.walkCodes[wcode].price:39),currency:'MYR'});
       location.href=u.toString(); return;
     }
     wsel.value=w;
