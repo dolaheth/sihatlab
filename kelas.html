@@ -967,7 +967,7 @@ fbq('init','2672334146548437');fbq('track','PageView');fbq('track','ViewContent'
     walk:['','https://pay.chip-in.asia/sihatlabbab1','https://pay.chip-in.asia/sihatlabbab2','https://pay.chip-in.asia/sihatlabbab3','https://pay.chip-in.asia/sihatlabbab4','https://pay.chip-in.asia/sihatlabbab5','https://pay.chip-in.asia/sihatlabbab6','https://pay.chip-in.asia/sihatlabbab7'],
     dates:['2026-11-22','2026-11-29','2026-12-06','2026-12-13','2026-12-20','2027-01-03','2027-01-10','2027-01-17'],
     // One-day walk-in codes: code -> chapter, price, last day (inclusive, local date) and its own CHIP link.
-    walkCodes:{GEAR25:{bab:1,price:25,until:'2026-11-29',link:'https://pay.chip-in.asia/sihatlabbab1gear25'}}};
+    walkCodes:{GEAR25:{bab:1,price:25,until:'2026-11-29',link:'https://pay.chip-in.asia/sihatlabbab1gear25'},NADI9:{bab:2,price:9,until:'2026-12-06',link:'https://pay.chip-in.asia/sihatlabbab2nadi9'}}};
   function todayStr(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
   function wcLive(c){var w=PAY.walkCodes[c];return !!(w&&w.link&&todayStr()<=w.until);}
   function bundlePrice(){return club?149:199;}
